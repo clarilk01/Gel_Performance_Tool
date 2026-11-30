@@ -1,33 +1,51 @@
-
-
 # Gel Performance Monitoring Tool
 
-## Project Overview
-A real-time monitoring system for chromatography column performance that helps process operators make maintenance decisions based on multiple KPIs.
+A simple monitoring tool for chromatography column performance. It helps
+operators decide when to fluidize, repack or clean a column.
 
-## Business Problem
+## Business problem
 Chromatography columns gradually degrade during operation, leading to:
 - Reduced separation efficiency
-- Increased pressure drops
-- Potential product loss
+- Increased back pressure
+- Product loss
 - Unplanned downtime
 
-## Solution
-An automated monitoring tool that:
-- Continuously analyzes 4 critical KPIs
-- Calculates a composite performance score
-- Provides early warnings for maintenance
-- Suggests when to repack or fluidize columns
+## What the tool does
+1. Takes **4 KPIs** measured after each column run: back pressure, plate
+   count, peak asymmetry and product yield.
+2. Turns them into **one performance score from 0 to 100**: 100 = freshly
+   packed column, 0 = at the action limits.
+3. Gives a **status**: ✅ Good (70–100), ⚠️ Watch (40–70), ⛔ Action needed (0–40).
+4. **Recommends an action** based on the weakest KPI: fluidize the bed,
+   repack the column or clean the resin.
+5. **Forecasts** how many runs are left before action is needed.
+6. Shows it all in an **interactive dashboard**.
 
-## Technical Features
-- Real-time data processing (simulated)
-- Multi-parameter performance scoring
-- Automated alert system
-- Interactive dashboard for operators
-- Trend analysis for predictive maintenance
+📖 **[How it works](docs/HOW_IT_WORKS.md)** explains the score with a worked
+example, the decision rules, and what each module does.
 
-## Technologies Used
-- Python (Pandas, NumPy, Scikit-learn for normalization)
-- Data visualization (Matplotlib/Plotly)
-- Jupyter Notebook for analysis
-- Simulated real-time data pipeline
+## Project structure
+```
+app.py                 dashboard (Streamlit)
+src/gel_tool/
+    config.py          KPI limits, weights and thresholds (change them here)
+    data.py            example data / load your own CSV
+    score.py           KPI scores and the overall 0-100 score
+    alerts.py          status, recommended action, runs-left forecast
+tests/                 automatic checks of the calculations
+docs/HOW_IT_WORKS.md   explanation of the method and the modules
+```
+
+The notebooks in `src/` and `notebooks/` are earlier explorations and are not
+used by the tool.
+
+## Run it
+Open a terminal in this folder (the one with `app.py`), then:
+```
+pip install -r requirements.txt
+streamlit run app.py
+```
+Optional: `pytest` runs the checks.
+
+## Technologies
+Python (pandas, NumPy), Plotly, Streamlit, pytest.
