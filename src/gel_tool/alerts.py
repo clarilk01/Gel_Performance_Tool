@@ -52,11 +52,11 @@ def runs_until_action(scored, upto_run=None):
     current = recent["score"].iloc[-1]
     if current < WATCH_FROM:
         return 0
-    if slope >= 0:
+    if slope > -1e-9:  # flat or rising (tiny tolerance for rounding errors)
         return None
     last_run = recent["run"].iloc[-1]
     crossing_run = (WATCH_FROM - intercept) / slope
-    return max(0, int(np.floor(crossing_run - last_run)))
+    return max(0, int(np.floor(round(crossing_run - last_run, 6))))
 
 
 def assess(scored, run=None):

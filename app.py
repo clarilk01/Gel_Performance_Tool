@@ -53,11 +53,11 @@ color, icon = STATUS[result["status"]]
 
 # ---------------------------------------------------------------- headline
 st.title("Gel Performance Tool")
-st.caption("One score from 0 to 100 for the chromatography column, built from 4 KPIs measured "
-           "after every run. 100 = like a freshly packed column, 0 = at the action limits.")
+st.caption("One score from 0 to 1 for the chromatography column, built from 4 KPIs measured "
+           "after every run. 1 = like a freshly packed column, 0 = at the action limits.")
 
 c1, c2, c3 = st.columns(3)
-c1.metric(f"Performance score · run {run}", f"{result['score']:.0f} / 100")
+c1.metric(f"Performance score · run {run}", f"{result['score']:.2f}")
 c2.metric("Status", f"{icon} {result['status']}")
 runs_left = result["runs_left"]
 if runs_left is None or runs_left > 100:
@@ -74,7 +74,7 @@ box(f"**{result['action']}**: {result['reason']}", icon=icon)
 
 # ---------------------------------------------------------------- score trend
 fig = go.Figure()
-top = 100
+top = 1
 for name, lo, hi in [("Good", GOOD_FROM, top), ("Watch", WATCH_FROM, GOOD_FROM), ("Action needed", 0, WATCH_FROM)]:
     zone_color = STATUS[name][0]
     fig.add_hrect(y0=lo, y1=hi, fillcolor=zone_color, opacity=0.10, line_width=0, layer="below",
@@ -82,25 +82,28 @@ for name, lo, hi in [("Good", GOOD_FROM, top), ("Watch", WATCH_FROM, GOOD_FROM),
                   annotation_font_size=12)
 fig.add_trace(go.Scatter(x=scored["run"], y=scored["score"], mode="lines", name="Score",
                          line=dict(color=LINE, width=2),
-                         hovertemplate="Run %{x}: score %{y:.0f}<extra></extra>"))
+                         hovertemplate="Run %{x}: score %{y:.2f}<extra></extra>"))
 fig.add_trace(go.Scatter(x=[run], y=[result["score"]], mode="markers", name=f"Run {run}",
                          marker=dict(size=12, color=LINE, line=dict(width=2, color="white")),
-                         hovertemplate="Run %{x}: score %{y:.0f}<extra></extra>"))
+                         hovertemplate="Run %{x}: score %{y:.2f}<extra></extra>"))
 fig.update_layout(title=dict(text="Performance score per run", x=0, font=dict(size=15)),
                   height=360, margin=dict(l=10, r=10, t=50, b=10), showlegend=False,
-                  xaxis_title="Column run", yaxis_title="Score (0–100)", hovermode="x")
-fig.update_yaxes(range=[0, 100])
+                  xaxis_title="Column run", yaxis_title="Score (0–1)", hovermode="x")
+fig.update_yaxes(range=[0, 1])
 fig.update_xaxes(showgrid=False)
 st.plotly_chart(fig, width="stretch")
 
 # ---------------------------------------------------------------- explanation
 st.subheader(f"How the score of run {run} is calculated")
 st.markdown(
-    "Each KPI gets its own score: **100** at the *new column* value, **0** at the *action limit*, "
+    "Each KPI gets its own score: **1** at the *new column* value, **0** at the *action limit*, "
     "on a straight line in between. The overall score is the weighted sum of those points.")
 table = explain(row)
-st.dataframe(table, hide_index=True, width="stretch")
-st.markdown(f"**Total = {' + '.join(f'{p:.1f}' for p in table['Points'])} = {result['score']:.1f}**  ·  "
+st.dataframe(table, hide_index=True, width="stretch", column_config={
+    "KPI score": st.column_config.NumberColumn(format="%.3f"),
+    "Points": st.column_config.NumberColumn(format="%.3f"),
+})
+st.markdown(f"**Total = {' + '.join(f'{p:.3f}' for p in table['Points'])} = {result['score']:.3f}**  ·  "
             f"weakest KPI: **{KPIS[result['weakest_kpi']]['label']}**")
 
 # ---------------------------------------------------------------- KPI trends

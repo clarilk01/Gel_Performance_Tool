@@ -5,7 +5,7 @@ has hard-coded limits.
 """
 
 # The 4 KPIs measured after each column run.
-#   new    = value of a freshly packed, healthy column  -> KPI score 100
+#   new    = value of a freshly packed, healthy column  -> KPI score 1
 #   limit  = value at which you must act                 -> KPI score 0
 #   weight = how much the KPI counts in the overall score (weights add up to 1)
 KPIS = {
@@ -47,9 +47,9 @@ KPIS = {
 }
 
 # Overall score -> status
-GOOD_FROM = 70   # score >= 70        -> Good
-WATCH_FROM = 40  # 40 <= score < 70   -> Watch
-                 # score < 40         -> Action needed
+GOOD_FROM = 0.7   # score >= 0.7         -> Good
+WATCH_FROM = 0.4  # 0.4 <= score < 0.7  -> Watch
+                  # score < 0.4          -> Action needed
 
 # Forecast: how many recent runs to fit the trend line through.
 TREND_RUNS = 10

@@ -1,7 +1,7 @@
-"""Turn the 4 KPI measurements into one 0-100 performance score.
+"""Turn the 4 KPI measurements into one 0-1 performance score.
 
-Step 1 - KPI score: each KPI becomes 0-100 on a straight line,
-         100 at the 'new column' value and 0 at the action limit.
+Step 1 - KPI score: each KPI becomes 0-1 on a straight line,
+         1 at the 'new column' value and 0 at the action limit.
 Step 2 - Overall score: weighted average of the 4 KPI scores.
 """
 
@@ -12,7 +12,7 @@ from .config import KPIS
 
 
 def kpi_score(kpi, value):
-    """0-100 score for one KPI value (works on single numbers and on columns)."""
+    """0-1 score for one KPI value (works on single numbers and on columns)."""
     cfg = KPIS[kpi]
     value = np.asarray(value, dtype=float)
     if kpi == "asymmetry":
@@ -20,8 +20,8 @@ def kpi_score(kpi, value):
         limit = np.where(value >= cfg["new"], cfg["limit"], cfg["limit_low"])
     else:
         limit = cfg["limit"]
-    score = 100 * (value - limit) / (cfg["new"] - limit)
-    return np.clip(score, 0, 100)
+    score = (value - limit) / (cfg["new"] - limit)
+    return np.clip(score, 0, 1)
 
 
 def score_runs(runs):
@@ -31,7 +31,7 @@ def score_runs(runs):
     for kpi, cfg in KPIS.items():
         out[f"{kpi}_score"] = kpi_score(kpi, out[kpi])
         out["score"] += cfg["weight"] * out[f"{kpi}_score"]
-    out["score"] = out["score"].round(1)
+    out["score"] = out["score"].round(3)
     return out
 
 
@@ -45,8 +45,8 @@ def explain(row):
             "Measured": row[kpi],
             "New column": str(cfg["new"]),
             "Action limit": f"{cfg['limit_low']} or {cfg['limit']}" if "limit_low" in cfg else str(cfg["limit"]),
-            "KPI score": round(s, 1),
+            "KPI score": round(s, 3),
             "Weight": f"{cfg['weight']:.0%}",
-            "Points": round(cfg["weight"] * s, 1),
+            "Points": round(cfg["weight"] * s, 3),
         })
     return pd.DataFrame(lines)

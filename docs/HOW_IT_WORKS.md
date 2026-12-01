@@ -9,8 +9,8 @@ is calculated, and what each file (module) is responsible for.
 
 A chromatography column slowly wears out: the gel bed compacts, gets dirty and
 develops gaps. After every run we measure **4 KPIs** that show this wear. The
-tool turns those 4 numbers into **one score from 0 to 100**. A freshly packed
-column scores 100, and 0 means the column has reached its action limits. From
+tool turns those 4 numbers into **one score from 0 to 1**. A freshly packed
+column scores 1, and 0 means the column has reached its action limits. From
 the score it gives a **status** (Good / Watch / Action needed). It also
 **recommends what to do** (fluidize, repack or clean) and **estimates how many
 runs are left** before action is needed.
@@ -19,7 +19,7 @@ runs are left** before action is needed.
  measurements          step 1              step 2             step 3
 ┌──────────────┐   ┌───────────────┐   ┌──────────────┐   ┌──────────────────────┐
 │ 4 KPIs per   │──▶│ score each KPI│──▶│ weighted     │──▶│ status + action +    │
-│ column run   │   │ 0–100         │   │ overall score│   │ runs left (forecast) │
+│ column run   │   │ 0–1           │   │ overall score│   │ runs left (forecast) │
 └──────────────┘   └───────────────┘   └──────────────┘   └──────────────────────┘
    data.py            score.py            score.py             alerts.py
                     (limits in config.py)
@@ -44,18 +44,19 @@ direct signs of the bed's physical condition. All these numbers live in
 
 ## 3. How the score is calculated
 
-### Step 1: a score per KPI (0 to 100)
+### Step 1: a score per KPI (0 to 1)
 
-Each KPI is placed on a straight line between its *new column* value (100
-points) and its *action limit* (0 points):
+Each KPI is placed on a straight line between its *new column* value (score 1)
+and its *action limit* (score 0):
 
 ```
-KPI score = 100 × (measured − limit) / (new − limit)
+KPI score = (measured − limit) / (new − limit)
 ```
 
-The result is kept between 0 and 100. So a value halfway between new and the
-limit gives 50. A value worse than the limit gives 0, and a value better than
-new gives 100.
+The result is kept between 0 and 1. So a value halfway between new and the
+limit gives 0.5. A value worse than the limit gives 0, and a value better than
+new gives 1. You can read a KPI score as "how much of the healthy range is
+still left": 0.66 means 66 % of the way from the limit back to new.
 
 The formula works for KPIs that should be low (pressure) and KPIs that should
 be high (plates, yield), because the sign of `(new − limit)` takes care of it.
@@ -75,11 +76,11 @@ Score = 0.30 × pressure score + 0.30 × plate score + 0.20 × asymmetry score +
 
 | KPI | Measured | New | Limit | KPI score | Weight | Points |
 |---|---|---|---|---|---|---|
-| Back pressure | 2.26 bar | 1.5 | 3.0 | 100 × (2.26 − 3.0) / (1.5 − 3.0) = **49.3** | 30 % | 14.8 |
-| Plate count | 2496 /m | 3000 | 1500 | 100 × (2496 − 1500) / (3000 − 1500) = **66.4** | 30 % | 19.9 |
-| Peak asymmetry | 1.26 | 1.0 | 1.8 | 100 × (1.26 − 1.8) / (1.0 − 1.8) = **67.5** | 20 % | 13.5 |
-| Product yield | 90.1 % | 95 | 80 | 100 × (90.1 − 80) / (95 − 80) = **67.3** | 20 % | 13.5 |
-| **Total** | | | | | | **61.7** |
+| Back pressure | 2.26 bar | 1.5 | 3.0 | (2.26 − 3.0) / (1.5 − 3.0) = **0.493** | 30 % | 0.148 |
+| Plate count | 2496 /m | 3000 | 1500 | (2496 − 1500) / (3000 − 1500) = **0.664** | 30 % | 0.199 |
+| Peak asymmetry | 1.26 | 1.0 | 1.8 | (1.26 − 1.8) / (1.0 − 1.8) = **0.675** | 20 % | 0.135 |
+| Product yield | 90.1 % | 95 | 80 | (90.1 − 80) / (95 − 80) = **0.673** | 20 % | 0.135 |
+| **Total** | | | | | | **0.617** |
 
 The dashboard shows this same table for whichever run you select.
 
@@ -91,11 +92,11 @@ The dashboard shows this same table for whichever run you select.
 
 | Score | Status | Meaning |
 |---|---|---|
-| 70 – 100 | ✅ **Good** | Column performs as expected. |
-| 40 – 70 | ⚠️ **Watch** | Wear is visible; plan maintenance. |
-| 0 – 40 | ⛔ **Action needed** | Act before the next runs. |
+| 0.7 – 1 | ✅ **Good** | Column performs as expected. |
+| 0.4 – 0.7 | ⚠️ **Watch** | Wear is visible; plan maintenance. |
+| 0 – 0.4 | ⛔ **Action needed** | Act before the next runs. |
 
-Run 60 scores 61.7, so its status is **Watch**.
+Run 60 scores 0.617 (shown as 0.62), so its status is **Watch**.
 
 ### Recommended action
 
@@ -112,18 +113,18 @@ points to the cause of the wear:
 When the status is Good, the tool says **"No action needed"** and names the
 weakest KPI to keep an eye on.
 
-In run 60, back pressure is the weakest (49.3), so the advice is
+In run 60, back pressure is the weakest (0.493), so the advice is
 **Fluidize the bed**.
 
 ### Forecast: runs until action
 
 The tool draws a **straight line through the last 10 scores** and extends it
-until it reaches 40, the start of "Action needed". In the example, scores
-over runs 51–60 drop by about **0.95 points per run**. From 61.7 that reaches
-40 in about **22 runs**.
+until it reaches 0.4, the start of "Action needed". In the example, scores
+over runs 51–60 drop by about **0.0095 per run**. From 0.617 that reaches
+0.4 in about **22 runs**.
 
 - If the score is not going down, there is no forecast ("100+ runs").
-- If the score is already below 40, it says "Now".
+- If the score is already below 0.4, it says "Now".
 
 ---
 
@@ -133,7 +134,7 @@ All code is in `src/gel_tool/`. Each file has one job.
 
 | File | Job | Main functions |
 |---|---|---|
-| `config.py` | **All the numbers in one place**: for each KPI the new-column value, action limit, weight and description, plus the status thresholds (70 / 40) and how many runs the forecast uses (10). Change limits here, nowhere else. | `KPIS`, `GOOD_FROM`, `WATCH_FROM`, `TREND_RUNS` |
+| `config.py` | **All the numbers in one place**: for each KPI the new-column value, action limit, weight and description, plus the status thresholds (0.7 / 0.4) and how many runs the forecast uses (10). Change limits here, nowhere else. | `KPIS`, `GOOD_FROM`, `WATCH_FROM`, `TREND_RUNS` |
 | `data.py` | **Gets the data.** `simulate_runs()` makes an example column that wears out over 100 runs: pressure creeps up first, the bed structure fails later. `load_runs()` reads your own CSV and tells you if a column is missing. | `simulate_runs`, `load_runs` |
 | `score.py` | **Calculates the score** (section 3). `kpi_score()` does step 1 for one KPI, and `score_runs()` adds all KPI scores and the overall score to the data. `explain()` builds the "how was this calculated" table. | `kpi_score`, `score_runs`, `explain` |
 | `alerts.py` | **Turns the score into a decision** (section 4): status, recommended action from the weakest KPI, and the runs-left forecast. `assess()` returns all of it for one run. | `status_of`, `recommend`, `runs_until_action`, `assess` |
@@ -144,7 +145,7 @@ Outside the package:
 | File | Job |
 |---|---|
 | `app.py` | The **Streamlit dashboard**: score, status, action and forecast at the top; the score trend with Good / Watch / Action zones; the calculation table; the 4 KPI trends with their limits; and the data download. It only displays. All logic lives in the modules above. |
-| `tests/test_gel_tool.py` | 16 automatic checks that the maths does what this document says (e.g. "halfway between new and limit = 50", "the weakest KPI picks the action"). |
+| `tests/test_gel_tool.py` | 16 automatic checks that the maths does what this document says (e.g. "halfway between new and limit = 0.5", "the weakest KPI picks the action"). |
 | `pytest.ini` | Test settings (also switches off a Dash plugin that crashes on Anaconda). |
 | `requirements.txt` | The Python packages to install. |
 
